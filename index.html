@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CL5D Hybrid Model</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 20px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            border-bottom: 2px solid #00d4ff;
+        }
+        
+        h1 {
+            font-size: 2.5em;
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #aaa;
+            font-size: 0.95em;
+        }
+        
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .panel {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(0,212,255,0.2);
+            border-radius: 10px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #b0b0b0;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        
+        input, select {
+            width: 100%;
+            padding: 10px;
+            background: rgba(0,0,0,0.3);
+            border: 1px solid rgba(0,212,255,0.3);
+            color: #e0e0e0;
+            border-radius: 5px;
+            font-size: 0.95em;
+        }
+        
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d4ff;
+            background: rgba(0,212,255,0.1);
+        }
+        
+        .file-upload {
+            position: relative;
+            display: block;
+            cursor: pointer;
+        }
+        
+        .file-upload input[type="file"] {
+            display: none;
+        }
+        
+        .file-upload-label {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            background: rgba(0,212,255,0.1);
+            border: 2px dashed rgba(0,212,255,0.5);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+        
+        .file-upload:hover .file-upload-label {
+            background: rgba(0,212,255,0.2);
+            border-color: #00d4ff;
+        }
+        
+        .file-upload.dragging .file-upload-label {
+            background: rgba(0,212,255,0.3);
+            border-color: #00d4ff;
+            transform: scale(1.02);
+        }
+        
+        .file-info {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 10px;
+            border-left: 3px solid #64c864;
+        }
+        
+        .file-name {
+            color: #64c864;
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .file-details {
+            color: #aaa;
+            font-size: 0.85em;
+        }
+        
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #00d4ff, #0099ff);
+            color: #000;
+            border: none;
+            border-radius: 5px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 1em;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0,212,255,0.3);
+        }
+        
+        button:active {
+            transform: translateY(0);
+        }
+        
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .output-section {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 5px;
+            margin-top: 15px;
+            border-left: 3px solid #00d4ff;
+        }
+        
+        .output-label {
+            color: #00d4ff;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 0.9em;
+        }
+        
+        .output-value {
+            color: #e0e0e0;
+            font-family: 'Courier New', monospace;
+            font-size: 0.95em;
+            word-break: break-all;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-bottom: 20px;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            margin-top: 10px;
+        }
+        
+        .status-active {
+            background: rgba(0,212,255,0.2);
+            color: #00d4ff;
+            border: 1px solid #00d4ff;
+        }
+        
+        .status-inactive {
+            background: rgba(255,100,100,0.2);
+            color: #ff6464;
+            border: 1px solid #ff6464;
+        }
+        
+        .status-balanced {
+            background: rgba(100,200,100,0.2);
+            color: #64c864;
+            border: 1px solid #64c864;
+        }
+        
+        .full-width {
+            grid-column: 1 / -1;
+        }
+        
+        .grid-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0099ff);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        
+        .error-message {
+            background: rgba(255,100,100,0.2);
+            color: #ff6464;
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 10px;
+            border-left: 3px solid #ff6464;
+        }
+        
+        .success-message {
+            background: rgba(100,200,100,0.2);
+            color: #64c864;
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 10px;
+            border-left: 3px solid #64c864;
+        }
+        
+        .loader {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 3px solid rgba(0,212,255,0.3);
+            border-radius: 50%;
+            border-top-color: #00d4ff;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .data-preview {
+            background: rgba(0,0,0,0.3);
+            padding: 12px;
+            border-radius: 5px;
+            margin-top: 10px;
+            max-height: 150px;
+            overflow-y: auto;
+            border-left: 3px solid #00d4ff;
+        }
+        
+        .preview-item {
+            color: #aaa;
+            font-size: 0.85em;
+            margin: 4px 0;
+            font-family: 'Courier New', monospace;
+        }
+        
+        @media (max-width: 900px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.8em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CL5D Hybrid Model</h1>
+            <p class="subtitle">Domain-Free Distributed Algorithm Simulator with Data Import</p>
+        </header>
+        
+        <div class="content">
+            <!-- Upload Panel -->
+            <div class="panel">
+                <h2>Data Upload</h2>
+                
+                <label class="file-upload" id="fileUpload">
+                    <input type="file" id="fileInput" accept=".csv,.json" />
+                    <div class="file-upload-label">
+                        <div>
+                            <div style="font-size: 2em; margin-bottom: 10px;">📁</div>
+                            <div>Drag & drop CSV or JSON</div>
+                            <div style="font-size: 0.85em; color: #aaa; margin-top: 5px;">Max 2 GB</div>
+                        </div>
+                    </div>
+                </label>
+                
+                <div id="fileInfo"></div>
+                <div id="uploadMessage"></div>
+                <div class="progress-bar" id="progressBar" style="display:none;">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+                
+                <div class="input-group" style="margin-top: 20px;">
+                    <label>Or Generate Sample Data</label>
+                </div>
+                
+                <div class="input-group">
+                    <label>Grid Rows</label>
+                    <input type="number" id="gridRows" value="20" min="5" max="50">
+                </div>
+                
+                <div class="input-group">
+                    <label>Grid Columns</label>
+                    <input type="number" id="gridCols" value="20" min="5" max="50">
+                </div>
+                
+                <div class="input-group">
+                    <label>Data Points</label>
+                    <input type="number" id="dataPoints" value="100" min="10" max="10000">
+                </div>
+                
+                <div class="input-group">
+                    <label>Data Range (Max)</label>
+                    <input type="number" id="dataRange" value="100" min="10" max="10000">
+                </div>
+                
+                <button onclick="runSimulation()">Run Simulation</button>
+                
+                <div class="output-section">
+                    <div class="output-label">Status</div>
+                    <div class="output-value" id="status">Ready</div>
+                </div>
+            </div>
+            
+            <!-- Results Panel -->
+            <div class="panel">
+                <h2>Phase I Results</h2>
+                
+                <div class="output-section">
+                    <div class="output-label">Data Source</div>
+                    <div class="output-value" id="dataSource">Sample Generated</div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="output-label">Data Points Processed</div>
+                    <div class="output-value" id="pointsProcessed">-</div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="output-label">Final Avg CN</div>
+                    <div class="output-value" id="avgCn">-</div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="output-label">Convergence Ratio</div>
+                    <div class="output-value" id="convRatio">-</div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="output-label">Converged Regions</div>
+                    <div class="output-value" id="convRegions">-</div>
+                </div>
+                
+                <div class="output-section">
+                    <div class="output-label">Micro Events</div>
+                    <div class="output-value" id="microEvents">-</div>
+                </div>
+                
+                <div id="phaseIStatus"></div>
+            </div>
+        </div>
+        
+        <!-- Data Preview -->
+        <div class="content">
+            <div class="panel full-width">
+                <h2>Data Preview</h2>
+                <div class="data-preview" id="dataPreview">
+                    <div class="preview-item">No data loaded yet</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Charts -->
+        <div class="content">
+            <div class="panel full-width">
+                <h2>Convergence Distribution</h2>
+                <div class="chart-container">
+                    <canvas id="convergenceChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Phase II Panel -->
+        <div class="content">
+            <div class="panel full-width">
+                <h2>Phase II Results</h2>
+                
+                <div class="grid-row">
+                    <div class="output-section">
+                        <div class="output-label">Mean Evolution</div>
+                        <div class="output-value" id="meanEvolution">-</div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <div class="output-label">Decayed CN</div>
+                        <div class="output-value" id="decayedCn">-</div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <div class="output-label">Decay Progress</div>
+                        <div class="output-value" id="decayProgress">-</div>
+                    </div>
+                </div>
+                
+                <div class="grid-row" style="margin-top: 20px;">
+                    <div class="output-section">
+                        <div class="output-label">Balance Status</div>
+                        <div class="output-value" id="balanceStatus">-</div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <div class="output-label">System State</div>
+                        <div class="output-value" id="systemState">-</div>
+                    </div>
+                    
+                    <div class="output-section">
+                        <div class="output-label">Conjugate Balance</div>
+                        <div class="output-value" id="conjugateBalance">-</div>
+                    </div>
+                </div>
+                
+                <div id="phaseIIStatus"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let uploadedData = null;
+        let uploadedFileName = '';
+        
+        // File upload handlers
+        const fileUpload = document.getElementById('fileUpload');
+        const fileInput = document.getElementById('fileInput');
+        
+        fileInput.addEventListener('change', handleFileSelect);
+        
+        fileUpload.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            fileUpload.classList.add('dragging');
+        });
+        
+        fileUpload.addEventListener('dragleave', () => {
+            fileUpload.classList.remove('dragging');
+        });
+        
+        fileUpload.addEventListener('drop', (e) => {
+            e.preventDefault();
+            fileUpload.classList.remove('dragging');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                fileInput.files = files;
+                handleFileSelect();
+            }
+        });
+        
+        function handleFileSelect() {
+            const file = fileInput.files[0];
+            if (!file) return;
+            
+            if (file.size > 2 * 1024 * 1024 * 1024) {
+                showError('File size exceeds 2 GB limit');
+                return;
+            }
+            
+            if (!file.name.match(/\.(csv|json)$/i)) {
+                showError('Only CSV and JSON files are supported');
+                return;
+            }
+            
+            uploadedFileName = file.name;
+            processFile(file);
+        }
+        
+        function processFile(file) {
+            showProgress(true);
+            document.getElementById('status').innerHTML = '<span class="loader"></span>Processing file...';
+            
+            setTimeout(() => {
+                const reader = new FileReader();
+                
+                reader.onload = (e) => {
+                    try {
+                        const content = e.target.result;
+                        
+                        if (file.name.endsWith('.csv')) {
+                            Papa.parse(content, {
+                                header: false,
+                                skipEmptyLines: true,
+                                dynamicTyping: true,
+                                complete: (results) => {
+                                    uploadedData = extractNumericData(results.data);
+                                    displayFileInfo(file, uploadedData.length);
+                                    showSuccess(`Loaded ${uploadedData.length} data points`);
+                                    document.getElementById('status').textContent = 'Ready - Data Loaded ✓';
+                                    showProgress(false);
+                                },
+                                error: (error) => {
+                                    showError('CSV parsing error: ' + error.message);
+                                    document.getElementById('status').textContent = 'Error';
+                                    showProgress(false);
+                                }
+                            });
+                        } else if (file.name.endsWith('.json')) {
+                            try {
+                                const jsonData = JSON.parse(content);
+                                uploadedData = extractNumericData(jsonData);
+                                displayFileInfo(file, uploadedData.length);
+                                showSuccess(`Loaded ${uploadedData.length} data points`);
+                                document.getElementById('status').textContent = 'Ready - Data Loaded ✓';
+                            } catch (err) {
+                                showError('JSON parsing error: ' + err.message);
+                                document.getElementById('status').textContent = 'Error';
+                            }
+                            showProgress(false);
+                        }
+                    } catch (err) {
+                        showError('File reading error: ' + err.message);
+                        document.getElementById('status').textContent = 'Error';
+                        showProgress(false);
+                    }
+                };
+                
+                reader.onerror = () => {
+                    showError('Failed to read file');
+                    document.getElementById('status').textContent = 'Error';
+                    showProgress(false);
+                };
+                
+                reader.readAsText(file);
+            }, 100);
+        }
+        
+        function extractNumericData(data) {
+            let numericValues = [];
+            
+            function extract(obj) {
+                if (Array.isArray(obj)) {
+                    obj.forEach(item => extract(item));
+                } else if (typeof obj === 'object' && obj !== null) {
+                    Object.values(obj).forEach(val => extract(val));
+                } else if (typeof obj === 'number') {
+                    numericValues.push(obj);
+                }
+            }
+            
+            extract(data);
+            return numericValues.filter(v => !isNaN(v) && isFinite(v));
+        }
+        
+        function displayFileInfo(file, pointCount) {
+            const sizeInMB = (file.size / (1024 * 1024)).toFixed(2);
+            const html = `
+                <div class="file-info">
+                    <div class="file-name">✓ ${file.name}</div>
+                    <div class="file-details">Size: ${sizeInMB} MB | Data Points: ${pointCount}</div>
+                </div>
+            `;
+            document.getElementById('fileInfo').innerHTML = html;
+            previewData(uploadedData);
+        }
+        
+        function previewData(data) {
+            const preview = data.slice(0, 10);
+            const html = preview.map(v => `<div class="preview-item">${typeof v === 'number' ? v.toFixed(4) : v}</div>`).join('');
+            document.getElementById('dataPreview').innerHTML = html + (data.length > 10 ? `<div class="preview-item">... and ${data.length - 10} more items</div>` : '');
+        }
+        
+        function showProgress(show) {
+            document.getElementById('progressBar').style.display = show ? 'block' : 'none';
+            if (show) {
+                let width = 0;
+                const interval = setInterval(() => {
+                    width += Math.random() * 30;
+                    if (width > 90) width = 90;
+                    document.getElementById('progressFill').style.width = width + '%';
+                    if (width >= 90) clearInterval(interval);
+                }, 200);
+            }
+        }
+        
+        function showError(msg) {
+            document.getElementById('uploadMessage').innerHTML = `<div class="error-message">${msg}</div>`;
+        }
+        
+        function showSuccess(msg) {
+            document.getElementById('uploadMessage').innerHTML = `<div class="success-message">${msg}</div>`;
+        }
+        
+        class CL5DHybridModel {
+            constructor(gridRows = 20, gridCols = 20) {
+                this.gridSize = [gridRows, gridCols];
+                this.totalRegions = gridRows * gridCols;
+                this.benchmarkCn = 0.00002;
+                this.evolutionThreshold = 0.0001;
+                this.convergenceThreshold = 0.000123;
+                this.phaseIIActivation = 0.5;
+            }
+            
+            generateData(numPoints, maxValue) {
+                return Array(numPoints).fill(0).map(() => Math.random() * maxValue);
+            }
+            
+            entropyFilter(data) {
+                if (data.length < 2) return data;
+                const maxVal = Math.max(...data) || 1;
+                const normalized = data.map(x => x / maxVal);
+                let entropy = 0;
+                for (let p of normalized) {
+                    if (p > 0) entropy -= p * Math.log(p + 1e-10);
+                }
+                const maxEntropy = Math.log(data.length);
+                const eNorm = Math.min(1, Math.max(0, entropy / maxEntropy));
+                const threshold = (data.reduce((a,b) => a+b, 0) / data.length) * (1 + 0.5 * eNorm);
+                return data.filter(x => x <= threshold);
+            }
+            
+            agentAt(data) {
+                if (!data || data.length === 0) return 0.0;
+                const filtered = this.entropyFilter(data);
+                const mean = filtered.reduce((a,b) => a+b, 0) / filtered.length;
+                const variance = filtered.reduce((a,b) => a + Math.pow(b - mean, 2), 0) / filtered.length;
+                const std = Math.sqrt(variance);
+                const score = 0.8 * mean + 0.2 * std;
+                return Math.max(0, Math.min(1, score));
+            }
+            
+            fractalFilter(data) {
+                if (data.length < 4) return data;
+                const variances = [];
+                for (let ws of [2, 4, 8]) {
+                    for (let i = 0; i <= data.length - ws; i += ws) {
+                        const slice = data.slice(i, i + ws);
+                        const mean = slice.reduce((a,b) => a+b, 0) / slice.length;
+                        const variance = slice.reduce((a,b) => a + Math.pow(b - mean, 2), 0) / slice.length;
+                        variances.push(variance);
+                    }
+                }
+                const fractalScore = variances.length > 0 ? variances.reduce((a,b) => a+b, 0) / variances.length : 0.5;
+                if (fractalScore > 0.7) return data;
+                const sorted = [...data].sort((a,b) => a-b);
+                const median = sorted[Math.floor(sorted.length / 2)];
+                return data.filter(x => Math.abs(x - median) / (median + 1e-10) < 0.5);
+            }
+            
+            agentAb(atScore, previousData) {
+                const filtered = this.fractalFilter(previousData);
+                const fractalComponent = filtered.length > 0 ? 0.4 * (filtered.reduce((a,b) => a+b, 0) / filtered.length) : 0;
+                const score = 0.5 * Math.sqrt(atScore) + 0.3 * fractalComponent + 0.2 * (1 - atScore);
+                return Math.max(0, Math.min(1, score));
+            }
+            
+            agentEx(ab) {
+                const [rows, cols] = this.gridSize;
+                const out = [];
+                for (let i = 0; i < rows; i++) {
+                    for (let j = 0; j < cols; j++) {
+                        const pos = (i * j) / (rows * cols);
+                        const dyn = Math.sin(2 * Math.PI * pos) * 0.15;
+                        const harm = Math.cos(0.3 * i) * Math.sin(0.3 * j) * 0.1;
+                        const val = Math.max(0, Math.min(1, ab + dyn + harm));
+                        out.push(val);
+                    }
+                }
+                return out;
+            }
+            
+            harmonicFilter(data) {
+                if (data.length < 3) return data;
+                const hScores = this.mathComponentH(data);
+                const out = [];
+                for (let i = 0; i < data.length; i++) {
+                    if (i === 0 || i === data.length - 1) {
+                        out.push(data[i]);
+                    } else {
+                        const sm = (data[i-1] + 2*data[i] + data[i+1]) / 4;
+                        const val = data[i]*(1 - 0.3*hScores) + sm*(0.3*hScores);
+                        out.push(val);
+                    }
+                }
+                return out;
+            }
+            
+            agentT(data) {
+                if (!data || data.length === 0) return this.defaultRegionData();
+                const filtered = this.harmonicFilter(data);
+                const threshold = 1.1 * (filtered.reduce((a,b) => a+b, 0) / filtered.length);
+                const regionCn = [];
+                const evolution = [];
+                
+                for (let idx = 0; idx < filtered.length; idx++) {
+                    const val = filtered[idx];
+                    if (val > threshold) {
+                        const base = this.convergenceThreshold - (val - threshold) * 1e-6;
+                        const fluct = Math.sin(idx * 0.1) * 1e-6;
+                        const cn = Math.min(this.convergenceThreshold, Math.max(0.0001, base + fluct));
+                        regionCn.push(cn);
+                        if (cn < this.convergenceThreshold) evolution.push(cn);
+                    } else {
+                        regionCn.push(this.convergenceThreshold);
+                    }
+                }
+                
+                const micro = regionCn.filter(c => c < this.convergenceThreshold).length / regionCn.length;
+                return {
+                    microEvents: micro,
+                    regionCnScores: regionCn,
+                    evolutionScores: evolution,
+                    convergedRegions: regionCn.filter(c => c >= this.convergenceThreshold).length,
+                    totalRegions: regionCn.length
+                };
+            }
+            
+            mathComponentH(data) {
+                if (data.length < 3) return 0.5;
+                const ratios = [];
+                for (let i = 1; i < data.length - 1; i++) {
+                    if (data[i] !== 0 && data[i+1] !== 0) {
+                        ratios.push(data[i-1]/data[i] + data[i]/data[i+1]);
+                    }
+                }
+                if (ratios.length === 0) return 0.5;
+                const mean = ratios.reduce((a,b) => a+b, 0) / ratios.length;
+                return 1 / (1 + Math.abs(2 - mean));
+            }
+            
+            phaseI(tRes) {
+                const conv = tRes.regionCnScores.filter(c => c >= this.convergenceThreshold);
+                const avg = conv.length > 0 ? conv.reduce((a,b) => a+b, 0) / conv.length : this.convergenceThreshold;
+                const ratio = conv.length / tRes.totalRegions;
+                return {
+                    finalAvgCn: avg,
+                    convergenceRatio: ratio,
+                    proceedToPhaseII: ratio > this.phaseIIActivation,
+                    convergedRegionsCount: conv.length,
+                    totalRegions: tRes.totalRegions,
+                    regionCnScores: tRes.regionCnScores,
+                    evolutionScores: tRes.evolutionScores,
+                    microEvents: tRes.micro
